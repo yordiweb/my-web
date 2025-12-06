@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Welcome back — Login</title>
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #ffffff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+
+      .container {
+        width: 380px;
+      }
+
+      h1 {
+        font-size: 40px;
+        margin-bottom: 5px;
+        font-weight: 800;
+      }
+
+      p {
+        margin-top: 0;
+        margin-bottom: 25px;
+        color: #6b7280;
+      }
+
+      label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      input {
+        width: 100%;
+        padding: 14px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        margin-bottom: 18px;
+        font-size: 15px;
+      }
+
+      .forgot {
+        text-align: right;
+        margin-bottom: 15px;
+      }
+
+      .forgot a {
+        color: #6b7280;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .btn-login {
+        width: 100%;
+        padding: 16px;
+        background: #0f1724;
+        color: white;
+        font-size: 16px;
+        border: none;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-google {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        margin-top: 15px;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .signup {
+        text-align: center;
+        margin-top: 25px;
+        color: #6b7280;
+      }
+
+      .signup a {
+        font-weight: 700;
+        color: black;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Welcome back</h1>
+      <p>Welcome back! Please enter your details.</p>
+
+      <label>Email</label>
+      <input type="email" id="email" placeholder="Enter your email" required />
+
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Password" required />
+
+      <div class="forgot">
+        <a href="#">Forgot password</a>
+      </div>
+
+      <button class="btn-login" id="loginBtn">Login</button>
+
+      <button class="btn-google" id="googleBtn">
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/5/53/Google_%22G%22_Logo.svg"
+          width="20"
+        />
+        Sign in with Google
+      </button>
+
+      <div class="signup">
+        Don't have an account? <a href="signup.html">Sign up for free</a>
+      </div>
+    </div>
+
+    <!-- Load config and auth utilities -->
+    <script src="../js/config.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <script>
+      // Check if already logged in
+      window.addEventListener("DOMContentLoaded", async () => {
+        const isAuth = await checkAuth();
+        if (isAuth) {
+          window.location.href = "front page.html";
+        }
+      });
+
+      // Login handler
+      document
+        .getElementById("loginBtn")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+
+          const email = document.getElementById("email").value;
+          const password = document.getElementById("password").value;
+          const loginBtn = document.getElementById("loginBtn");
+
+          if (!email || !password) {
+            showError("Please fill in all fields");
+            return;
+          }
+
+          setLoading(loginBtn, true);
+
+          const result = await signIn(email, password);
+
+          if (result.success) {
+            showSuccess("Login successful! Redirecting...");
+            setTimeout(() => {
+              window.location.href = "front page.html";
+            }, 1000);
+          } else {
+            showError(result.error || "Login failed. Please try again.");
+            setLoading(loginBtn, false);
+          }
+        });
+
+      // Google login handler (optional - requires OAuth setup in Supabase)
+      document
+        .getElementById("googleBtn")
+        .addEventListener("click", async () => {
+          showError(
+            "Google login requires OAuth configuration in Supabase. Please use email/password for now."
+          );
+        });
+    </script>
+  </body>
+</html>

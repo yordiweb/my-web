@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Company Details</title>
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background: #fff;
+        padding-bottom: 80px;
+      }
+
+      /* Hero Header */
+      .hero {
+        position: relative;
+        height: 200px;
+        background: #0f1a1f;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-bottom-left-radius: 50% 18%;
+        border-bottom-right-radius: 50% 18%;
+      }
+
+      .hero::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(
+          90deg,
+          rgba(59, 130, 246, 0.1) 0%,
+          rgba(147, 197, 253, 0.1) 50%,
+          rgba(59, 130, 246, 0.1) 100%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 3s ease-in-out infinite;
+      }
+
+      @keyframes shimmer {
+        0%,
+        100% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+      }
+
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        color: white;
+      }
+
+      .hero-title {
+        font-size: 28px;
+        font-weight: 700;
+        margin: 0;
+        line-height: 1.3;
+      }
+
+      .header {
+        background: white;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        margin-top: -20px;
+        position: relative;
+        z-index: 1;
+        border-radius: 16px 16px 0 0;
+        margin-left: 20px;
+        margin-right: 20px;
+      }
+
+      .logo-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        margin-bottom: 10px;
+      }
+
+      .logo-img {
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
+      }
+
+      .company-name {
+        font-size: 18px;
+        font-weight: 700;
+        color: #1c2f2f;
+      }
+
+      .company-name-amharic {
+        font-size: 14px;
+        color: #6b7280;
+        margin-top: 5px;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: 20px auto;
+        padding: 0 20px;
+      }
+
+      .detail-card {
+        background: #e5e7eb;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 20px;
+      }
+
+      .section {
+        margin-bottom: 25px;
+      }
+
+      .section:last-child {
+        margin-bottom: 0;
+      }
+
+      .section-label {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1c2f2f;
+        margin-bottom: 10px;
+        text-transform: capitalize;
+      }
+
+      .section-value {
+        font-size: 15px;
+        color: #374151;
+        line-height: 1.6;
+        background: white;
+        padding: 12px 15px;
+        border-radius: 8px;
+        word-wrap: break-word;
+      }
+
+      .section-value.link {
+        color: #2563eb;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+
+      .contact-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .contact-item {
+        background: white;
+        padding: 12px 15px;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #374151;
+      }
+
+      .btn-message {
+        width: 100%;
+        padding: 16px;
+        background: #2c3e50;
+        color: white;
+        font-size: 16px;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        margin-top: 20px;
+      }
+
+      .btn-message:hover {
+        background: #1a2332;
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+      }
+
+      .btn-edit,
+      .btn-delete {
+        flex: 1;
+        padding: 14px;
+        font-size: 16px;
+        font-weight: 600;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .btn-edit {
+        background: #2563eb;
+        color: white;
+      }
+
+      .btn-edit:hover {
+        background: #1d4ed8;
+      }
+
+      .btn-delete {
+        background: #dc2626;
+        color: white;
+      }
+
+      .btn-delete:hover {
+        background: #b91c1c;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 12px;
+        color: #6b7280;
+        font-size: 18px;
+      }
+
+      .error-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .error-state h2 {
+        color: #dc2626;
+        margin-bottom: 10px;
+      }
+
+      .back-link {
+        display: inline-block;
+        margin: 20px;
+        color: #6b7280;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .back-link:hover {
+        color: #0f1724;
+      }
+
+      /* Bottom Navigation */
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        border-top: 1px solid #e5e7eb;
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 0;
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+      }
+
+      .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        padding: 5px 15px;
+        border-radius: 8px;
+        transition: background 0.2s;
+      }
+
+      .nav-item:hover {
+        background: #f3f4f6;
+      }
+
+      .nav-item img {
+        width: 24px;
+        height: 24px;
+      }
+
+      .nav-item div {
+        font-size: 12px;
+        color: #374151;
+        font-weight: 500;
+      }
+
+      .nav-item.active div {
+        color: #059669;
+        font-weight: 600;
+      }
+
+      @media (max-width: 640px) {
+        .contact-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <a href="companies-list.html" class="back-link">← Back</a>
+
+    <div id="loading" class="loading">Loading company details...</div>
+
+    <div id="errorState" class="error-state" style="display: none">
+      <h2>Company Not Found</h2>
+      <p>
+        The company you're looking for doesn't exist or you don't have
+        permission to view it.
+      </p>
+    </div>
+
+    <div id="detailCard" style="display: none">
+      <!-- Hero Header -->
+      <div class="hero">
+        <div class="hero-content">
+          <h1 class="hero-title" id="heroTitle">Company Details</h1>
+        </div>
+      </div>
+
+      <div class="header">
+        <div class="logo-container" id="logoContainer">
+          <img
+            id="companyLogo"
+            class="logo-img"
+            src=""
+            alt="Logo"
+            style="display: none"
+          />
+          <div>
+            <div class="company-name" id="companyName"></div>
+            <div
+              class="company-name-amharic"
+              id="companyNameAmharic"
+              style="display: none"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="detail-card">
+          <!-- About Our Service -->
+          <div class="section">
+            <div class="section-label">About Our Service</div>
+            <div class="section-value" id="companyDescription"></div>
+          </div>
+
+          <!-- Company Profile -->
+          <div class="section" id="companyProfileSection" style="display: none">
+            <div class="section-label">Company Profile</div>
+            <div class="section-value link" id="companyProfileLink"></div>
+          </div>
+
+          <!-- Sample Work -->
+          <div class="section" id="sampleWorkSection" style="display: none">
+            <div class="section-label">Sample Work</div>
+            <div class="section-value link" id="sampleWorkLink"></div>
+          </div>
+
+          <!-- Delivery location -->
+          <div class="section" id="deliverySection" style="display: none">
+            <div class="section-label">Delivery location</div>
+            <div class="section-value" id="deliveryLocation"></div>
+          </div>
+
+          <!-- Contact -->
+          <div class="section" id="contactSection">
+            <div class="section-label">Contact</div>
+            <div class="contact-grid" id="contactGrid"></div>
+          </div>
+        </div>
+
+        <button class="btn-message" id="messageBtn">Message</button>
+
+        <!-- Edit and Delete buttons (only shown to owner) -->
+        <div class="action-buttons" id="actionButtons" style="display: none">
+          <button class="btn-edit" id="editBtn">Edit</button>
+          <button class="btn-delete" id="deleteBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+      <div class="nav-item" onclick="window.location.href='front page.html'">
+        <img src="../assets/images/home.jpg" alt="home icon" />
+        <div>Home</div>
+      </div>
+      <div
+        class="nav-item"
+        onclick="window.location.href='create-company.html'"
+      >
+        <img src="../assets/images/add.jpg" alt="post service icon" />
+        <div>Post Service</div>
+      </div>
+      <div
+        class="nav-item"
+        onclick="window.location.href='companies-list.html'"
+      >
+        <img src="../assets/images/profile.jpg" alt="profile icon" />
+        <div>Profile</div>
+      </div>
+      <div class="nav-item" onclick="window.location.href='help.html'">
+        <img src="../assets/images/help.jpg" alt="help icon" />
+        <div>Help</div>
+      </div>
+    </div>
+
+    <!-- Load config and auth utilities -->
+    <script src="../js/config.js"></script>
+    <script src="../js/auth.js"></script>
+
+    <script>
+      // Get company ID from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const companyId = urlParams.get("id");
+
+      // Load company details
+      window.addEventListener("DOMContentLoaded", async () => {
+        const isAuth = await checkAuth();
+        if (!isAuth && companyId) {
+          // Allow viewing even if not logged in (public view)
+          // But we still need to fetch the company
+        }
+
+        if (!companyId) {
+          showError("No company ID provided");
+          document.getElementById("loading").style.display = "none";
+          document.getElementById("errorState").style.display = "block";
+          return;
+        }
+
+        loadCompanyDetail(companyId);
+      });
+
+      // Load company details
+      async function loadCompanyDetail(id) {
+        const loading = document.getElementById("loading");
+        const errorState = document.getElementById("errorState");
+        const detailCard = document.getElementById("detailCard");
+        const actionButtons = document.getElementById("actionButtons");
+
+        try {
+          // Try to get current user, but don't require it
+          const user = await getCurrentUser();
+
+          let query = supabase
+            .from("companies")
+            .select("*")
+            .eq("id", id)
+            .single();
+
+          // If user is logged in, filter by user_id for security
+          // Otherwise, allow public viewing (you may want to add a public flag)
+          if (user) {
+            // For now, only show user's own companies
+            // Later you can add a public/approved flag
+            query = query.eq("user_id", user.id);
+          }
+
+          const { data, error } = await query;
+
+          if (error) throw error;
+
+          if (!data) {
+            loading.style.display = "none";
+            errorState.style.display = "block";
+            return;
+          }
+
+          // Display company name
+          document.getElementById("companyName").textContent =
+            data.company_name;
+
+          // Update hero title with service category
+          const heroTitle = document.getElementById("heroTitle");
+          if (data.service_category) {
+            heroTitle.textContent = data.service_category;
+          } else {
+            heroTitle.textContent = data.company_name;
+          }
+
+          // Display logo if available
+          if (data.logo_url) {
+            const logoImg = document.getElementById("companyLogo");
+            logoImg.src = data.logo_url;
+            logoImg.style.display = "block";
+          }
+
+          // Display description
+          document.getElementById("companyDescription").textContent =
+            data.description || "No description provided.";
+
+          // Display Company Profile
+          if (data.company_profile) {
+            const profileLink = document.getElementById("companyProfileLink");
+            profileLink.textContent = data.company_profile;
+            profileLink.onclick = () =>
+              window.open(data.company_profile, "_blank");
+            document.getElementById("companyProfileSection").style.display =
+              "block";
+          }
+
+          // Display Sample Work
+          if (data.sample_work) {
+            const sampleLink = document.getElementById("sampleWorkLink");
+            sampleLink.textContent = data.sample_work;
+            sampleLink.onclick = () => window.open(data.sample_work, "_blank");
+            document.getElementById("sampleWorkSection").style.display =
+              "block";
+          }
+
+          // Display Delivery location
+          if (data.delivery_location) {
+            const deliveryText = data.delivery_location
+              .replace("_", " ")
+              .replace(/\b\w/g, (l) => l.toUpperCase());
+            document.getElementById("deliveryLocation").textContent =
+              deliveryText;
+            document.getElementById("deliverySection").style.display = "block";
+          }
+
+          // Display Contact Information
+          const contactGrid = document.getElementById("contactGrid");
+          contactGrid.innerHTML = "";
+
+          if (data.phone_1) {
+            const phone1 = document.createElement("div");
+            phone1.className = "contact-item";
+            phone1.textContent = data.phone_1;
+            contactGrid.appendChild(phone1);
+          }
+
+          if (data.phone_2) {
+            const phone2 = document.createElement("div");
+            phone2.className = "contact-item";
+            phone2.textContent = data.phone_2;
+            contactGrid.appendChild(phone2);
+          }
+
+          if (data.email) {
+            const email = document.createElement("div");
+            email.className = "contact-item";
+            email.textContent = data.email;
+            contactGrid.appendChild(email);
+          }
+
+          if (data.google_map_link) {
+            const mapLink = document.createElement("div");
+            mapLink.className = "contact-item link";
+            mapLink.textContent = "Google Map Link";
+            mapLink.onclick = () => window.open(data.google_map_link, "_blank");
+            contactGrid.appendChild(mapLink);
+          }
+
+          // Message button handler
+          document.getElementById("messageBtn").onclick = () => {
+            // You can implement messaging functionality here
+            // For now, we'll show contact info or open a messaging interface
+            if (data.phone_1) {
+              window.location.href = `tel:${data.phone_1}`;
+            } else if (data.email) {
+              window.location.href = `mailto:${data.email}`;
+            } else {
+              alert("Contact information not available");
+            }
+          };
+
+          // Show edit/delete buttons only if user is the owner
+          if (user && user.id === data.user_id) {
+            actionButtons.style.display = "flex";
+
+            // Edit button handler
+            document.getElementById("editBtn").onclick = () => {
+              window.location.href = `create-company.html?edit=${id}`;
+            };
+
+            // Delete button handler
+            document.getElementById("deleteBtn").onclick = async () => {
+              const confirmDelete = confirm(
+                `Are you sure you want to delete "${data.company_name}"? This action cannot be undone.`
+              );
+
+              if (confirmDelete) {
+                try {
+                  setLoading(document.getElementById("deleteBtn"), true);
+
+                  // Delete logo from storage if it exists
+                  if (
+                    data.logo_url &&
+                    data.logo_url.includes("company-logos")
+                  ) {
+                    try {
+                      // Extract file path from URL
+                      const urlParts = data.logo_url.split("/company-logos/");
+                      if (urlParts.length > 1) {
+                        const filePath = urlParts[1];
+                        await supabase.storage
+                          .from("company-logos")
+                          .remove([filePath]);
+                      }
+                    } catch (storageError) {
+                      console.warn(
+                        "Failed to delete logo from storage:",
+                        storageError
+                      );
+                      // Continue with company deletion even if logo deletion fails
+                    }
+                  }
+
+                  // Delete company from database
+                  const { error: deleteError } = await supabase
+                    .from("companies")
+                    .delete()
+                    .eq("id", id)
+                    .eq("user_id", user.id);
+
+                  if (deleteError) throw deleteError;
+
+                  showSuccess("Company deleted successfully!");
+                  setTimeout(() => {
+                    window.location.href = "companies-list.html";
+                  }, 1500);
+                } catch (error) {
+                  showError(
+                    error.message ||
+                      "Failed to delete company. Please try again."
+                  );
+                  setLoading(document.getElementById("deleteBtn"), false);
+                }
+              }
+            };
+          }
+
+          loading.style.display = "none";
+          detailCard.style.display = "block";
+        } catch (error) {
+          loading.style.display = "none";
+          errorState.style.display = "block";
+          console.error("Error loading company:", error);
+        }
+      }
+    </script>
+  </body>
+</html>
