@@ -1,5 +1,4 @@
 # Supabase Configuration (contains sensitive keys)
-js/config.js
 js/config.local.js
 
 # Environment variables

@@ -674,44 +674,129 @@
             let logoUrl = null;
             if (logoFile) {
               try {
+                // First, check if bucket exists by trying to list it
+                console.log("Checking if storage bucket exists...");
+                const { data: buckets, error: bucketError } =
+                  await supabase.storage.listBuckets();
+
+                if (bucketError) {
+                  console.error("Error checking buckets:", bucketError);
+                } else {
+                  const bucketExists = buckets?.some(
+                    (b) => b.name === "company-logos"
+                  );
+                  console.log("Bucket 'company-logos' exists:", bucketExists);
+                  if (!bucketExists) {
+                    console.warn(
+                      "⚠️ Storage bucket 'company-logos' does not exist!"
+                    );
+                    console.warn(
+                      "Please create it in Supabase Dashboard > Storage"
+                    );
+                  }
+                }
+
                 // Upload to Supabase Storage
                 const fileExt = logoFile.name.split(".").pop();
                 const fileName = `${user.id}/${Date.now()}.${fileExt}`;
 
                 console.log("Attempting to upload logo to storage...");
+                console.log("File name:", fileName);
+                console.log("File size:", logoFile.size, "bytes");
+                console.log("File type:", logoFile.type);
+
+                // Add timeout to prevent hanging
+                const uploadPromise = supabase.storage
+                  .from("company-logos")
+                  .upload(fileName, logoFile, {
+                    cacheControl: "3600",
+                    upsert: false,
+                  });
+
+                const timeoutPromise = new Promise((_, reject) =>
+                  setTimeout(
+                    () => reject(new Error("Upload timeout after 30 seconds")),
+                    30000
+                  )
+                );
+
                 const { data: uploadData, error: uploadError } =
-                  await supabase.storage
-                    .from("company-logos")
-                    .upload(fileName, logoFile, {
-                      cacheControl: "3600",
-                      upsert: false,
-                    });
+                  await Promise.race([uploadPromise, timeoutPromise]).catch(
+                    (err) => {
+                      console.error("Upload promise error:", err);
+                      return { data: null, error: err };
+                    }
+                  );
+
+                console.log("Upload response received");
+                console.log("Upload data:", uploadData);
+                console.log("Upload error:", uploadError);
 
                 if (uploadError) {
                   console.error("Logo upload error:", uploadError);
-                  // Show error but continue - user can still create company without logo
-                  showError(
-                    `Logo upload failed: ${uploadError.message}. Company will be created without logo.`
+                  console.error("Error message:", uploadError.message);
+                  console.error("Error status:", uploadError.statusCode);
+                  console.error(
+                    "Error details:",
+                    JSON.stringify(uploadError, null, 2)
                   );
+
+                  // Check if it's a bucket not found error
+                  if (
+                    uploadError.message &&
+                    uploadError.message.includes("Bucket not found")
+                  ) {
+                    showError(
+                      "Storage bucket 'company-logos' not found. Please create it in Supabase Dashboard > Storage. Company will be created without logo."
+                    );
+                  } else if (
+                    uploadError.message &&
+                    uploadError.message.includes(
+                      "new row violates row-level security policy"
+                    )
+                  ) {
+                    showError(
+                      "Storage permission denied. Please check RLS policies. Company will be created without logo."
+                    );
+                  } else {
+                    showError(
+                      `Logo upload failed: ${uploadError.message}. Company will be created without logo.`
+                    );
+                  }
                   // Set logoUrl to null so it doesn't save an invalid URL
                   logoUrl = null;
                 } else {
+                  console.log("Upload successful, uploadData:", uploadData);
+
                   // Get public URL
                   const {
                     data: { publicUrl },
                   } = supabase.storage
                     .from("company-logos")
                     .getPublicUrl(fileName);
+
                   logoUrl = publicUrl;
-                  console.log("Logo uploaded successfully:", logoUrl);
+                  console.log("Logo uploaded successfully! URL:", logoUrl);
+
+                  // Verify the URL is valid
+                  if (!logoUrl || logoUrl === "") {
+                    console.error("Public URL is empty!");
+                    showError(
+                      "Failed to get public URL for logo. Company will be created without logo."
+                    );
+                    logoUrl = null;
+                  }
                 }
               } catch (storageError) {
                 console.error("Storage error:", storageError);
+                console.error("Error stack:", storageError.stack);
                 showError(
                   `Storage error: ${storageError.message}. Company will be created without logo.`
                 );
                 logoUrl = null;
               }
+            } else {
+              console.log("No logo file provided");
             }
 
             // Combine address fields
@@ -749,6 +834,7 @@
               // When editing: use new logo if uploaded, otherwise keep existing
               if (logoUrl) {
                 companyData.logo_url = logoUrl;
+                console.log("Setting logo_url for update:", logoUrl);
               } else {
                 // Preserve existing logo URL if no new logo was uploaded
                 const existingLogo = document
@@ -756,12 +842,23 @@
                   .getAttribute("data-existing-logo");
                 if (existingLogo) {
                   companyData.logo_url = existingLogo;
+                  console.log("Preserving existing logo_url:", existingLogo);
+                } else {
+                  console.log(
+                    "No logo URL to set (editing, no new logo, no existing logo)"
+                  );
                 }
               }
             } else {
               // When creating: set logo_url if provided
               companyData.logo_url = logoUrl || null;
+              console.log("Setting logo_url for create:", logoUrl || "null");
             }
+
+            console.log(
+              "Company data to save:",
+              JSON.stringify(companyData, null, 2)
+            );
 
             let result;
             if (companyId) {
